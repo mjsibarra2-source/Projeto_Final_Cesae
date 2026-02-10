@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { tasks } from '@/routes';
-import { type BreadcrumbItem } from '@/types';
+import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
 import { useAppearance } from '@/hooks/use-appearance';
 
@@ -84,7 +84,7 @@ export default function Tasks() {
     const [statusFilter, setStatusFilter] = useState<'all' | Task['status']>('all');
     const [priorityFilter, setPriorityFilter] = useState<'all' | 'low' | 'medium' | 'high'>('all');
     const [dueDateFilter, setDueDateFilter] = useState<'all' | 'overdue' | 'today' | 'week' | 'month'>('all');
-    const { auth } = usePage().props as any;
+    const { auth, csrf_token } = usePage<SharedData>().props;
 
     const [newTaskForm, setNewTaskForm] = useState({
         title: '',
@@ -124,7 +124,7 @@ export default function Tasks() {
         last_page: 1,
     });
 
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const csrfToken = csrf_token;
 
     // Read appearance color theme (controls --primary CSS variable)
     const { colorTheme } = useAppearance();
@@ -186,7 +186,7 @@ export default function Tasks() {
             const res = await fetch(`/api/tasks/${task.id}`, {
                 method: 'DELETE',
                 headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                    'X-CSRF-TOKEN': csrfToken,
                     Accept: 'application/json',
                 },
                 credentials: 'same-origin',
@@ -206,7 +206,7 @@ export default function Tasks() {
         } finally {
             setIsDeleting(false);
         }
-    }; 
+    };
 
     const handleConfirmDelete = () => {
         if (!editTaskForm) return;
@@ -232,7 +232,7 @@ export default function Tasks() {
         }, UNDO_TIMEOUT);
 
         setPendingDeletes((prev) => [{ id: task.id, task, timerId, visible: true }, ...prev]);
-    }; 
+    };
 
     const handleArchiveToggle = async (task: Task, archive: boolean) => {
         if (archive) {
@@ -316,14 +316,14 @@ export default function Tasks() {
 
     const performUnarchive = async () => {
         if (!pendingUnarchiveTask) return;
-        
+
         // Check if task is protected and status is not "completed"
         if (isTaskProtected(pendingUnarchiveTask) && unarchiveStatus !== 'completed') {
             setDeleteMessage('This task has an associated invoice. Please choose "Completed" to unarchive.');
             setIsUnarchiveDialogOpen(false);
             return;
         }
-        
+
         const payload = { is_hidden: false, status: unarchiveStatus };
         try {
             const res = await fetch(`/api/tasks/${pendingUnarchiveTask.id}`, {
@@ -474,7 +474,7 @@ export default function Tasks() {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                    'X-CSRF-TOKEN': csrfToken,
                     Accept: 'application/json',
                 },
                 credentials: 'same-origin',
@@ -575,7 +575,7 @@ export default function Tasks() {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                    'X-CSRF-TOKEN': csrfToken,
                     Accept: 'application/json',
                 },
                 credentials: 'same-origin',
@@ -669,7 +669,7 @@ export default function Tasks() {
                 const dueDate = new Date(task.due_date);
                 const today = new Date();
                 today.setHours(0, 0, 0, 0);
-                
+
                 switch (dueDateFilter) {
                     case 'overdue':
                         if (dueDate >= today) return false;
@@ -885,140 +885,140 @@ export default function Tasks() {
                                         </div>
                                     )}
                                     <form onSubmit={handleEditSubmit} className="space-y-4">
-                                    <div>
-                                        <label className="text-sm font-medium">Title *</label>
-                                        <Input
-                                            required
-                                            value={editTaskForm.title}
-                                            onChange={(e) => setEditTaskForm({ ...editTaskForm, title: e.target.value })}
-                                        />
-                                    </div>
+                                        <div>
+                                            <label className="text-sm font-medium">Title *</label>
+                                            <Input
+                                                required
+                                                value={editTaskForm.title}
+                                                onChange={(e) => setEditTaskForm({ ...editTaskForm, title: e.target.value })}
+                                            />
+                                        </div>
 
-                                    <div>
-                                        <label className="text-sm font-medium">Description *</label>
-                                        <Textarea
-                                            required
-                                            rows={4}
-                                            ref={editDescriptionRef}
-                                            className="min-h-[120px] max-h-[60vh] overflow-auto resize-y text-sm leading-relaxed p-2"
-                                            placeholder="Describe the task in detail (what, why, acceptance criteria)..."
-                                            value={editTaskForm.description}
-                                            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setEditTaskForm({ ...editTaskForm, description: e.target.value })}
-                                        />
-                                    </div>
+                                        <div>
+                                            <label className="text-sm font-medium">Description *</label>
+                                            <Textarea
+                                                required
+                                                rows={4}
+                                                ref={editDescriptionRef}
+                                                className="min-h-[120px] max-h-[60vh] overflow-auto resize-y text-sm leading-relaxed p-2"
+                                                placeholder="Describe the task in detail (what, why, acceptance criteria)..."
+                                                value={editTaskForm.description}
+                                                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setEditTaskForm({ ...editTaskForm, description: e.target.value })}
+                                            />
+                                        </div>
 
-                                    <div>
-                                        <label className="text-sm font-medium">Priority</label>
-                                        <Select
-                                            value={editTaskForm.priority}
-                                            onValueChange={(value) => setEditTaskForm({ ...editTaskForm, priority: value as 'low' | 'medium' | 'high' })}
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="low">Low</SelectItem>
-                                                <SelectItem value="medium">Medium</SelectItem>
-                                                <SelectItem value="high">High</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-
-                                    <div>
-                                        <label className="text-sm font-medium">Client *</label>
-                                        <Select
-                                            value={String(editTaskForm.client_id)}
-                                            onValueChange={(value) => setEditTaskForm({ ...editTaskForm, client_id: value })}
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {clientsList.map((c) => (
-                                                    <SelectItem key={c.id} value={String(c.id)}>
-                                                        {c.name} {c.company ? `(${c.company})` : ''}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-
-
-
-                                    <div>
-                                        <label className="text-sm font-medium">Due Date</label>
-                                        <Input
-                                            type="date"
-                                            value={editTaskForm.due_date}
-                                            onChange={(e) => setEditTaskForm({ ...editTaskForm, due_date: e.target.value })}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="text-sm font-medium">Amount</label>
-                                        <Input
-                                            type="number"
-                                            step="0.01"
-                                            value={editTaskForm.amount}
-                                            onChange={(e) => setEditTaskForm({ ...editTaskForm, amount: e.target.value })}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="text-sm font-medium">Status</label>
-                                        {editTaskForm.is_hidden ? (
-                                            <div className="p-2 rounded border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm text-gray-700 dark:text-gray-300">
-                                                Archived
-                                            </div>
-                                        ) : (
+                                        <div>
+                                            <label className="text-sm font-medium">Priority</label>
                                             <Select
-                                                value={editTaskForm.status}
-                                                onValueChange={(value) => setEditTaskForm({ ...editTaskForm, status: value as Task['status'] })}
-                                                disabled={isTaskProtected(editTaskForm as Task)}
+                                                value={editTaskForm.priority}
+                                                onValueChange={(value) => setEditTaskForm({ ...editTaskForm, priority: value as 'low' | 'medium' | 'high' })}
                                             >
                                                 <SelectTrigger>
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    <SelectItem value="pending">Pending</SelectItem>
-                                                    <SelectItem value="in_progress">In Progress</SelectItem>
-                                                    <SelectItem value="completed">Completed</SelectItem>
+                                                    <SelectItem value="low">Low</SelectItem>
+                                                    <SelectItem value="medium">Medium</SelectItem>
+                                                    <SelectItem value="high">High</SelectItem>
                                                 </SelectContent>
                                             </Select>
-                                        )}
-                                    </div>
+                                        </div>
 
-                                    <div className="flex items-center justify-between pt-2">
-                                        <div className="flex gap-2">
-                                            {!isTaskProtected(editTaskForm as Task) && (
-                                                <Button type="button" variant="destructive" onClick={() => setIsDeleteOpen(true)}>
-                                                    Delete
-                                                </Button>
-                                            )}
-                                            <Button
-                                                type="button"
-                                                variant={isPendingArchive ? 'default' : (editTaskForm.is_hidden ? 'secondary' : 'outline')}
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    handleArchiveToggle(editTaskForm as Task, !editTaskForm.is_hidden);
-                                                }}
+                                        <div>
+                                            <label className="text-sm font-medium">Client *</label>
+                                            <Select
+                                                value={String(editTaskForm.client_id)}
+                                                onValueChange={(value) => setEditTaskForm({ ...editTaskForm, client_id: value })}
                                             >
-                                                {isPendingArchive ? 'Archive Pending' : (editTaskForm.is_hidden ? 'Unarchive' : 'Archive')}
-                                            </Button>
+                                                <SelectTrigger>
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {clientsList.map((c) => (
+                                                        <SelectItem key={c.id} value={String(c.id)}>
+                                                            {c.name} {c.company ? `(${c.company})` : ''}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
                                         </div>
 
-                                        <div className="flex gap-2">
-                                            <Button type="button" variant="outline" onClick={() => { 
-                                                setIsEditDialogOpen(false); 
-                                                setEditTaskForm(null);
-                                                setOriginalEditTaskForm(null);
-                                                setIsPendingArchive(false);
-                                            }}>
-                                                Cancel
-                                            </Button>
-                                            <Button type="submit">Save</Button>
+
+
+                                        <div>
+                                            <label className="text-sm font-medium">Due Date</label>
+                                            <Input
+                                                type="date"
+                                                value={editTaskForm.due_date}
+                                                onChange={(e) => setEditTaskForm({ ...editTaskForm, due_date: e.target.value })}
+                                            />
                                         </div>
-                                    </div>
+
+                                        <div>
+                                            <label className="text-sm font-medium">Amount</label>
+                                            <Input
+                                                type="number"
+                                                step="0.01"
+                                                value={editTaskForm.amount}
+                                                onChange={(e) => setEditTaskForm({ ...editTaskForm, amount: e.target.value })}
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="text-sm font-medium">Status</label>
+                                            {editTaskForm.is_hidden ? (
+                                                <div className="p-2 rounded border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm text-gray-700 dark:text-gray-300">
+                                                    Archived
+                                                </div>
+                                            ) : (
+                                                <Select
+                                                    value={editTaskForm.status}
+                                                    onValueChange={(value) => setEditTaskForm({ ...editTaskForm, status: value as Task['status'] })}
+                                                    disabled={isTaskProtected(editTaskForm as Task)}
+                                                >
+                                                    <SelectTrigger>
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="pending">Pending</SelectItem>
+                                                        <SelectItem value="in_progress">In Progress</SelectItem>
+                                                        <SelectItem value="completed">Completed</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-center justify-between pt-2">
+                                            <div className="flex gap-2">
+                                                {!isTaskProtected(editTaskForm as Task) && (
+                                                    <Button type="button" variant="destructive" onClick={() => setIsDeleteOpen(true)}>
+                                                        Delete
+                                                    </Button>
+                                                )}
+                                                <Button
+                                                    type="button"
+                                                    variant={isPendingArchive ? 'default' : (editTaskForm.is_hidden ? 'secondary' : 'outline')}
+                                                    onClick={(e) => {
+                                                        e.preventDefault();
+                                                        handleArchiveToggle(editTaskForm as Task, !editTaskForm.is_hidden);
+                                                    }}
+                                                >
+                                                    {isPendingArchive ? 'Archive Pending' : (editTaskForm.is_hidden ? 'Unarchive' : 'Archive')}
+                                                </Button>
+                                            </div>
+
+                                            <div className="flex gap-2">
+                                                <Button type="button" variant="outline" onClick={() => {
+                                                    setIsEditDialogOpen(false);
+                                                    setEditTaskForm(null);
+                                                    setOriginalEditTaskForm(null);
+                                                    setIsPendingArchive(false);
+                                                }}>
+                                                    Cancel
+                                                </Button>
+                                                <Button type="submit">Save</Button>
+                                            </div>
+                                        </div>
                                     </form>
                                 </>
                             )}
@@ -1111,7 +1111,7 @@ export default function Tasks() {
                                                         // undo: cancel timer and fetch fresh task data from server
                                                         clearTimeout(p.timerId);
                                                         setPendingDeletes((prev) => prev.filter((x) => x.id !== p.id));
-                                                        
+
                                                         try {
                                                             const res = await fetch(`/api/tasks/${p.task.id}`);
                                                             const data = await res.json();
@@ -1242,8 +1242,8 @@ export default function Tasks() {
                     </div>
                     {hasActiveFilters() && (
                         <div className="flex justify-end">
-                            <Button 
-                                variant="outline" 
+                            <Button
+                                variant="outline"
                                 size="sm"
                                 onClick={resetFilters}
                                 className="gap-2"
@@ -1272,8 +1272,8 @@ export default function Tasks() {
                                 {tasks_list.length === 0 ? 'No tasks found' : 'No tasks match your filters'}
                             </p>
                             <p className="text-sm text-gray-600 dark:text-gray-400">
-                                {tasks_list.length === 0 
-                                    ? 'Start by creating your first task' 
+                                {tasks_list.length === 0
+                                    ? 'Start by creating your first task'
                                     : 'Try adjusting your search criteria'}
                             </p>
                         </div>
@@ -1281,55 +1281,55 @@ export default function Tasks() {
                 ) : showArchived ? (
                     // Show archived tasks as simple cards list (no kanban)
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                            {getFilteredTasks()
-                                .map((task) => (
-                                    <motion.div
-                                        key={task.id}
-                                        initial={{ opacity: 0, y: 12 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        className="cursor-grab active:cursor-grabbing"
-                                        onClick={() => handleOpenEdit(task)}
-                                    >
-                                        <Card className="overflow-hidden p-4 transform transition-all hover:-translate-y-1 hover:shadow-md" style={{ borderLeft: '4px solid var(--primary)' }}>
-                                            <CardContent>
-                                                <div className="mb-3 flex items-start justify-between gap-2">
-                                                    <div className="flex-1 min-w-0">
-                                                        <h4 className="text-sm font-medium text-gray-900 dark:text-white truncate whitespace-nowrap" title={task.title}>
-                                                            {task.title}
-                                                        </h4>
-                                                        <span className="inline-block mt-1 px-2 py-1 text-xs rounded bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
-                                                            Archived
-                                                        </span>
-                                                    </div>
-                                                    <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium capitalize ${getPriorityColor(task.priority)}`}>
-                                                        <Flag className="h-3 w-3" />
-                                                        {task.priority}
+                        {getFilteredTasks()
+                            .map((task) => (
+                                <motion.div
+                                    key={task.id}
+                                    initial={{ opacity: 0, y: 12 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    className="cursor-grab active:cursor-grabbing"
+                                    onClick={() => handleOpenEdit(task)}
+                                >
+                                    <Card className="overflow-hidden p-4 transform transition-all hover:-translate-y-1 hover:shadow-md" style={{ borderLeft: '4px solid var(--primary)' }}>
+                                        <CardContent>
+                                            <div className="mb-3 flex items-start justify-between gap-2">
+                                                <div className="flex-1 min-w-0">
+                                                    <h4 className="text-sm font-medium text-gray-900 dark:text-white truncate whitespace-nowrap" title={task.title}>
+                                                        {task.title}
+                                                    </h4>
+                                                    <span className="inline-block mt-1 px-2 py-1 text-xs rounded bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                                                        Archived
                                                     </span>
                                                 </div>
-                                                <div className="mt-2 flex items-center justify-between text-xs">
-                                                    <div className="truncate text-gray-600 dark:text-gray-400">{task.client_name} {task.client_company ? `(${task.client_company})` : ''}</div>
-                                                    <div className={`ml-2 whitespace-nowrap flex items-center gap-1 ${getDueDateColor(task.due_date, task.status)}`}>
-                                                        <Calendar className="h-3 w-3" />
-                                                        Due {formatDate(task.due_date)}
-                                                    </div>
+                                                <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium capitalize ${getPriorityColor(task.priority)}`}>
+                                                    <Flag className="h-3 w-3" />
+                                                    {task.priority}
+                                                </span>
+                                            </div>
+                                            <div className="mt-2 flex items-center justify-between text-xs">
+                                                <div className="truncate text-gray-600 dark:text-gray-400">{task.client_name} {task.client_company ? `(${task.client_company})` : ''}</div>
+                                                <div className={`ml-2 whitespace-nowrap flex items-center gap-1 ${getDueDateColor(task.due_date, task.status)}`}>
+                                                    <Calendar className="h-3 w-3" />
+                                                    Due {formatDate(task.due_date)}
                                                 </div>
-                                            </CardContent>
-                                        </Card>
-                                    </motion.div>
-                                ))}
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                </motion.div>
+                            ))}
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                            {/* Kanban columns */}
-                            {[
-                                { id: 'pending', title: 'Pending' },
-                                { id: 'in_progress', title: 'In Progress' },
-                                { id: 'completed', title: 'Completed' },
-                            ].map((col) => (
-                                <div
-                                    key={col.id}
-                                    className="min-h-[220px] rounded-lg border border-sidebar-border bg-transparent p-4"
-                                >
+                        {/* Kanban columns */}
+                        {[
+                            { id: 'pending', title: 'Pending' },
+                            { id: 'in_progress', title: 'In Progress' },
+                            { id: 'completed', title: 'Completed' },
+                        ].map((col) => (
+                            <div
+                                key={col.id}
+                                className="min-h-[220px] rounded-lg border border-sidebar-border bg-transparent p-4"
+                            >
                                 <div className="mb-4 flex items-center justify-between">
                                     <h3 className="text-lg font-semibold capitalize text-sidebar-foreground">
                                         {col.title}
@@ -1371,7 +1371,7 @@ export default function Tasks() {
                                             method: 'PATCH',
                                             headers: {
                                                 'Content-Type': 'application/json',
-                                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                                                'X-CSRF-TOKEN': csrfToken,
                                                 Accept: 'application/json',
                                             },
                                             credentials: 'same-origin',
@@ -1412,11 +1412,11 @@ export default function Tasks() {
                                                         e.preventDefault();
                                                         e.stopPropagation();
                                                         if (draggedTaskId === task.id) return;
-                                                        
+
                                                         const rect = e.currentTarget.getBoundingClientRect();
                                                         const midpoint = rect.top + rect.height / 2;
                                                         const position = e.clientY < midpoint ? 'before' : 'after';
-                                                        
+
                                                         setDragOverTaskId(task.id);
                                                         setDragOverPosition(position);
                                                     }}
@@ -1442,7 +1442,7 @@ export default function Tasks() {
                                                                     <div className="flex-1 min-w-0">
                                                                         <h4 className="text-sm font-medium text-gray-900 dark:text-white truncate whitespace-nowrap" title={task.title}>
                                                                             {task.title}
-                                                                        </h4> 
+                                                                        </h4>
                                                                     </div>
                                                                     <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium capitalize ${getPriorityColor(task.priority)}`}>
                                                                         <Flag className="h-3 w-3" />
@@ -1452,10 +1452,10 @@ export default function Tasks() {
 
                                                                 <div className="mt-1 flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
                                                                     <div className="truncate">{task.client_name} {task.client_company ? `(${task.client_company})` : ''}</div>
-                                                                <div className={`ml-2 whitespace-nowrap flex items-center gap-1 text-xs ${getDueDateColor(task.due_date, task.status)}`}>
-                                                                    <Calendar className="h-3 w-3" />
-                                                                    Due {formatDate(task.due_date)}
-                                                                </div>
+                                                                    <div className={`ml-2 whitespace-nowrap flex items-center gap-1 text-xs ${getDueDateColor(task.due_date, task.status)}`}>
+                                                                        <Calendar className="h-3 w-3" />
+                                                                        Due {formatDate(task.due_date)}
+                                                                    </div>
                                                                 </div>
                                                             </div>
 

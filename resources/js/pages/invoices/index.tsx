@@ -46,7 +46,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import AppLayout from '@/layouts/app-layout';
 import { invoices } from '@/routes';
-import { type BreadcrumbItem } from '@/types';
+import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head } from '@inertiajs/react';
 import { usePage } from '@inertiajs/react';
 import {
@@ -103,7 +103,8 @@ interface InvoiceStats {
 }
 
 export default function Invoices() {
-    const { auth } = usePage().props as any;
+    const { auth, csrf_token } = usePage<SharedData>().props;
+    const csrfToken = csrf_token;
     const currentUserId = auth?.user?.id;
     const missingProfileFields = [
         { key: 'tin', label: 'Tax ID (TIN)', value: auth?.user?.tin },
@@ -361,9 +362,7 @@ export default function Invoices() {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document
-                        .querySelector('meta[name="csrf-token"]')
-                        ?.getAttribute('content') || '',
+                    'X-CSRF-TOKEN': csrfToken,
                 },
                 body: JSON.stringify({
                     task_ids: selectedTaskIds,
@@ -446,9 +445,7 @@ export default function Invoices() {
                 const deleteResponse = await fetch(`/api/invoices/${editingInvoice.id}`, {
                     method: 'DELETE',
                     headers: {
-                        'X-CSRF-TOKEN': document
-                            .querySelector('meta[name="csrf-token"]')
-                            ?.getAttribute('content') || '',
+                        'X-CSRF-TOKEN': csrfToken,
                     },
                 });
 
@@ -468,9 +465,7 @@ export default function Invoices() {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document
-                            .querySelector('meta[name="csrf-token"]')
-                            ?.getAttribute('content') || '',
+                        'X-CSRF-TOKEN': csrfToken,
                     },
                     body: JSON.stringify({
                         date: formatDateISO(formDate),
@@ -509,9 +504,7 @@ export default function Invoices() {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document
-                        .querySelector('meta[name="csrf-token"]')
-                        ?.getAttribute('content') || '',
+                    'X-CSRF-TOKEN': csrfToken,
                 },
                 body: JSON.stringify({
                     invoice_id: null,
@@ -543,9 +536,7 @@ export default function Invoices() {
             const response = await fetch(`/api/invoices/${deleteInvoiceId}`, {
                 method: 'DELETE',
                 headers: {
-                    'X-CSRF-TOKEN': document
-                        .querySelector('meta[name="csrf-token"]')
-                        ?.getAttribute('content') || '',
+                    'X-CSRF-TOKEN': csrfToken,
                 },
             });
 
