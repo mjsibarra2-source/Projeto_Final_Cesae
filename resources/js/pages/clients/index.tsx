@@ -49,6 +49,7 @@ type Client = {
 
 type Props = {
   clients: Client[];
+  csrf_token: string;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -79,7 +80,7 @@ function getAvatarColor(id: number): string {
   return colors[id % colors.length];
 }
 
-export default function Clients({ clients: clientsList }: Props) {
+export default function Clients({ clients: clientsList, csrf_token }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
   const [tinQuery, setTinQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'active' | 'inactive'>('active');
@@ -193,7 +194,7 @@ export default function Clients({ clients: clientsList }: Props) {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+          'X-CSRF-TOKEN': csrf_token,
           Accept: 'application/json',
         },
         credentials: 'same-origin',
@@ -248,9 +249,7 @@ export default function Clients({ clients: clientsList }: Props) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document
-            .querySelector('meta[name="csrf-token"]')
-            ?.getAttribute('content') || '',
+          'X-CSRF-TOKEN': csrf_token,
           Accept: 'application/json',
         },
         credentials: 'same-origin',
@@ -299,9 +298,7 @@ export default function Clients({ clients: clientsList }: Props) {
       const response = await fetch(`/api/clients/${deleteClientId}`, {
         method: 'DELETE',
         headers: {
-          'X-CSRF-TOKEN': document
-            .querySelector('meta[name="csrf-token"]')
-            ?.getAttribute('content') || '',
+          'X-CSRF-TOKEN': csrf_token,
           Accept: 'application/json',
         },
         credentials: 'same-origin',
@@ -330,9 +327,7 @@ export default function Clients({ clients: clientsList }: Props) {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document
-            .querySelector('meta[name="csrf-token"]')
-            ?.getAttribute('content') || '',
+          'X-CSRF-TOKEN': csrf_token,
           Accept: 'application/json',
         },
         credentials: 'same-origin',
